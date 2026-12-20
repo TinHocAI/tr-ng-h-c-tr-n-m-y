@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trường Học Trên Mây — Học Viện THPT 3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=Quicksand:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div id="loading-screen">
+    <div class="loader-card">
+      <div class="loader-rainbow-icon">
+        <svg viewBox="0 0 64 44" width="76" height="52">
+          <path d="M6 38 A26 26 0 0 1 58 38" fill="none" stroke="#ff5e6c" stroke-width="4" stroke-linecap="round"/>
+          <path d="M11 38 A21 21 0 0 1 53 38" fill="none" stroke="#ffb830" stroke-width="4" stroke-linecap="round"/>
+          <path d="M16 38 A16 16 0 0 1 48 38" fill="none" stroke="#39d98a" stroke-width="4" stroke-linecap="round"/>
+          <path d="M21 38 A11 11 0 0 1 43 38" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="48" cy="14" r="7" fill="#ffd43b"/>
+        </svg>
+      </div>
+      <h1>Học viện THPT — Trường Học Trên Mây</h1>
+      <p id="loading-status">Đang kiến tạo đảo bay 3D, cầu vồng đôi &amp; 12 công trình học thuật...</p>
+      <div class="loader-bar-track">
+        <div class="loader-bar-fill" id="loader-bar-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js 3D Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Tilt-Shift Miniature Depth-of-Field Lens Bands -->
+  <div id="tilt-shift-top" class="tilt-shift-band"></div>
+  <div id="tilt-shift-bottom" class="tilt-shift-band"></div>
+
+  <!-- Sunbeam Warm Atmospheric Vignette -->
+  <div id="atmosphere-overlay"></div>
+
+  <!-- Cloud Fly-Through Transition Veil when switching Cloud Layers -->
+  <div id="cloud-transition-veil" class="hidden" aria-hidden="true">
+    <div class="cloud-veil-banner" id="cloud-veil-text">🌈 Đang bay lên Tầng Mây 2 • 3.000m</div>
+  </div>
+
+  <!-- 3D Projected Floating Landmark Pill Labels -->
+  <div id="labels-layer" aria-label="Nhãn công trình học viện"></div>
+
+  <!-- ==================== GAME HUD UI OVERLAYS ==================== -->
+  <div id="game-hud">
+    <!-- TOP BAR -->
+    <header class="hud-top-bar">
+      <!-- Top-Left: Profile Card -->
+      <button class="profile-card" id="btn-profile-card" type="button" title="Mở hồ sơ học sinh">
+        <div class="avatar-frame">
+          <svg viewBox="0 0 64 64" class="student-avatar-svg">
+            <defs>
+              <linearGradient id="avBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#6366f1"/>
+              </linearGradient>
+            </defs>
+            <circle cx="32" cy="32" r="30" fill="url(#avBg)"/>
+            <!-- Shirt & Red Scarf/Tie -->
+            <path d="M14 58 C15 45, 49 45, 50 58 Z" fill="#ffffff"/>
+            <path d="M27 45 L32 54 L37 45 Z" fill="#ef4444"/>
+            <!-- Neck & Face -->
+            <rect x="28" y="38" width="8" height="8" rx="3" fill="#ffd2b0"/>
+            <circle cx="32" cy="28" r="13" fill="#ffe0c4"/>
+            <!-- Hair -->
+            <path d="M18 26 C18 14, 46 14, 46 26 C44 19, 36 18, 30 20 C24 18, 20 22, 18 26 Z" fill="#2b2d42"/>
+            <!-- Eyes & Glasses -->
+            <circle cx="27" cy="28" r="2.1" fill="#1e293b"/>
+            <circle cx="37" cy="28" r="2.1" fill="#1e293b"/>
+            <circle cx="27.7" cy="27.3" r="0.7" fill="#ffffff"/>
+            <circle cx="37.7" cy="27.3" r="0.7" fill="#ffffff"/>
+            <circle cx="27" cy="28" r="4.6" fill="none" stroke="#fbbf24" stroke-width="1.4"/>
+            <circle cx="37" cy="28" r="4.6" fill="none" stroke="#fbbf24" stroke-width="1.4"/>
+            <line x1="31.6" y1="28" x2="32.4" y2="28" stroke="#fbbf24" stroke-width="1.4"/>
+            <!-- Blush & Smile -->
+            <ellipse cx="23.5" cy="32" rx="2.2" ry="1.2" fill="#fda4af" opacity="0.75"/>
+            <ellipse cx="40.5" cy="32" rx="2.2" ry="1.2" fill="#fda4af" opacity="0.75"/>
+            <path d="M28.5 34 Q32 37.5 35.5 34" fill="none" stroke="#e11d48" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span class="avatar-level">Lv.18</span>
+        </div>
+        <div class="profile-info">
+          <div class="profile-school">Học viện THPT</div>
+          <div class="profile-grade" id="hud-grade-text">Khối 10 - 11 - 12</div>
+          <div class="profile-xp-track">
+            <div class="profile-xp-fill" style="width: 78%"></div>
+          </div>
+        </div>
+      </button>
+
+      <!-- Top-Center: Small Weather Widget -->
+      <button class="weather-widget" id="btn-weather-widget" type="button" title="Chuyển chế độ hiệu ứng khí quyển">
+        <span class="weather-icon-wrap" aria-hidden="true">
+          <svg viewBox="0 0 36 28" width="28" height="22">
+            <!-- Sun -->
+            <circle cx="11" cy="10" r="5.5" fill="#FFD43B"/>
+            <g stroke="#FFB800" stroke-width="1.6" stroke-linecap="round">
+              <line x1="11" y1="1.8" x2="11" y2="3.3"/>
+              <line x1="4.8" y1="4.2" x2="6" y2="5.4"/>
+              <line x1="2.5" y1="10" x2="4.2" y2="10"/>
+              <line x1="17.2" y1="4.2" x2="16" y2="5.4"/>
+            </g>
+            <!-- Double Rainbow Arc -->
+            <path d="M9 24 A12 12 0 0 1 33 24" fill="none" stroke="#ff5964" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M11.3 24 A9.7 9.7 0 0 1 30.7 24" fill="none" stroke="#ffbe0b" stroke-width="2.1" stroke-linecap="round"/>
+            <path d="M13.6 24 A7.4 7.4 0 0 1 28.4 24" fill="none" stroke="#38d399" stroke-width="2" stroke-linecap="round"/>
+            <path d="M15.8 24 A5.2 5.2 0 0 1 26.2 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+            <!-- Cloud puff -->
+            <path d="M7 25 H17 A3.2 3.2 0 0 0 17 18.8 A4.3 4.3 0 0 0 9 18 A3.3 3.3 0 0 0 7 25 Z" fill="#ffffff"/>
+          </svg>
+        </span>
+        <span class="weather-label" id="hud-weather-text">Thời tiết: Sau cơn mưa • Cầu vồng</span>
+      </button>
+
+      <!-- Top-Right: Stats + Glowing Golden Teacher Button -->
+      <div class="hud-top-right">
+        <div class="stat-pill stat-coins" title="Xu tích lũy học tập">
+          <span class="stat-icon coin-badge">
+            <svg viewBox="0 0 24 24" width="18" height="18">
+              <circle cx="12" cy="12" r="10" fill="#f59e0b"/>
+              <circle cx="12" cy="12" r="7.5" fill="#fde047"/>
+              <text x="12" y="15.5" text-anchor="middle" font-size="10" font-weight="900" fill="#b45309">₫</text>
+            </svg>
+          </span>
+          <span class="stat-value" id="stat-xu">68,250 Xu</span>
+        </div>
+
+        <div class="stat-pill stat-stars" title="Sao thành tích">
+          <span class="stat-icon star-badge">
+            <svg viewBox="0 0 24 24" width="18" height="18">
+              <path d="M12 2.2 L14.9 8.3 L21.6 9.2 L16.7 13.9 L17.9 20.6 L12 17.4 L6.1 20.6 L7.3 13.9 L2.4 9.2 L9.1 8.3 Z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.2"/>
+            </svg>
+          </span>
+          <span class="stat-value" id="stat-sao">450 Sao</span>
+        </div>
+
+        <div class="stat-pill stat-energy" title="Năng lượng học tập">
+          <span class="stat-icon energy-badge">
+            <svg viewBox="0 0 24 24" width="18" height="18">
+              <path d="M13.5 2 L5 13.5 H11.5 L10.5 22 L19 10.5 H12.5 Z" fill="#22c55e" stroke="#15803d" stroke-width="1"/>
+            </svg>
+          </span>
+          <span class="stat-value" id="stat-energy">100% Năng lượng</span>
+        </div>
+
+        <button class="teacher-gold-btn" id="btn-teacher-top" type="button">
+          <span class="teacher-btn-icon">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+              <path d="M12 3L2 8L12 13L22 8L12 3Z" fill="#78350f"/>
+              <path d="M6 10.5V15.5C6 17.5 8.7 19 12 19C15.3 19 18 17.5 18 15.5V10.5" stroke="#78350f" stroke-width="2" stroke-linecap="round"/>
+              <path d="M20 9.5V15" stroke="#78350f" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span>Góc Giáo viên</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- CLOUD LAYER ELEVATOR / SKY TIER SWITCHER (Top-Left under Profile) -->
+    <section class="cloud-tier-panel" id="cloud-tier-switcher" aria-label="Chọn tầng mây theo khối lớp">
+      <div class="cloud-tier-header">
+        <span class="cloud-tier-title">☁️ Thang Mây Tri Thức</span>
+        <span class="cloud-altitude-badge" id="hud-altitude-badge">3.000m</span>
+      </div>
+      <div class="cloud-tier-grid">
+        <button class="cloud-tier-btn" data-tier="1" type="button" title="Tầng Mây 1 (1.000m) — Chương trình Lớp 10">
+          <span>☁️ Tầng 1</span>
+          <small>Lớp 10</small>
+        </button>
+        <button class="cloud-tier-btn active" data-tier="2" type="button" title="Tầng Mây 2 (3.000m) — Chương trình Lớp 11">
+          <span>🌈 Tầng 2</span>
+          <small>Lớp 11</small>
+        </button>
+        <button class="cloud-tier-btn" data-tier="3" type="button" title="Tầng Mây 3 (6.000m) — Chương trình Lớp 12">
+          <span>🌅 Tầng 3</span>
+          <small>Lớp 12</small>
+        </button>
+        <button class="cloud-tier-btn" data-tier="4" type="button" title="Tầng Mây 4 (10.000m+) — Tri thức Bách khoa Mở rộng">
+          <span>🌌 Tầng 4</span>
+          <small>Mở rộng</small>
+        </button>
+      </div>
+    </section>
+
+    <!-- LEFT SIDEBAR VERTICAL FLOATING BUTTONS -->
+    <aside class="hud-sidebar hud-sidebar-left" aria-label="Menu nhanh bên trái">
+      <button class="side-float-btn" data-modal="diem-danh" type="button">
+        <span class="side-btn-badge">1</span>
+        <span class="side-icon-box icon-calendar">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+            <rect x="3" y="5" width="18" height="16" rx="4" fill="#fff1f2" stroke="#f43f5e" stroke-width="2"/>
+            <path d="M3 10H21" stroke="#f43f5e" stroke-width="2"/>
+            <path d="M8 3V6M16 3V6" stroke="#e11d48" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M9 15L11.2 17.2L15.5 12.8" stroke="#e11d48" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="side-btn-label">Điểm danh</span>
+      </button>
+
+      <button class="side-float-btn" data-modal="nhiem-vu" type="button">
+        <span class="side-btn-badge">3</span>
+        <span class="side-icon-box icon-scroll">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+            <path d="M6 4H17C18.7 4 20 5.3 20 7V18C20 19.7 18.7 21 17 21H7C5.3 21 4 19.7 4 18V6C4 4.9 4.9 4 6 4Z" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+            <path d="M8 9H16M8 13H16M8 17H13" stroke="#b45309" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="side-btn-label">Nhiệm vụ</span>
+      </button>
+
+      <button class="side-float-btn" data-modal="vong-quay" type="button">
+        <span class="side-icon-box icon-wheel">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+            <circle cx="12" cy="12" r="9" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+            <path d="M12 3 A9 9 0 0 1 21 12 L12 12 Z" fill="#f43f5e"/>
+            <path d="M21 12 A9 9 0 0 1 12 21 L12 12 Z" fill="#fbbf24"/>
+            <path d="M12 21 A9 9 0 0 1 3 12 L12 12 Z" fill="#10b981"/>
+            <path d="M3 12 A9 9 0 0 1 12 3 L12 12 Z" fill="#38bdf8"/>
+            <circle cx="12" cy="12" r="2.6" fill="#ffffff" stroke="#6d28d9" stroke-width="1.5"/>
+          </svg>
+        </span>
+        <span class="side-btn-label">Vòng quay</span>
+      </button>
+    </aside>
+
+    <!-- RIGHT SIDEBAR VERTICAL FLOATING BUTTONS -->
+    <aside class="hud-sidebar hud-sidebar-right" aria-label="Menu nhanh bên phải">
+      <button class="side-float-btn" data-modal="xep-hang" type="button">
+        <span class="side-icon-box icon-trophy">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+            <path d="M7 4H17V10C17 12.8 14.8 15 12 15C9.2 15 7 12.8 7 10V4Z" fill="#fde047" stroke="#d97706" stroke-width="2"/>
+            <path d="M7 6H4V8C4 9.7 5.3 11 7 11M17 6H20V8C20 9.7 18.7 11 17 11" stroke="#d97706" stroke-width="2" stroke-linecap="round"/>
+            <path d="M12 15V19M8.5 20H15.5" stroke="#b45309" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="side-btn-label">Xếp hạng</span>
+      </button>
+
+      <button class="side-float-btn" data-modal="hop-thu" type="button">
+        <span class="side-btn-badge">2</span>
+        <span class="side-icon-box icon-mail">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+            <rect x="3" y="5" width="18" height="14" rx="3.5" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+            <path d="M4.5 7L12 12.5L19.5 7" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="side-btn-label">Hộp thư</span>
+      </button>
+
+      <button class="side-float-btn" data-modal="lop-hoc" type="button">
+        <span class="side-icon-box icon-users">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+            <circle cx="9" cy="8.5" r="3.2" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+            <circle cx="16.5" cy="9.5" r="2.5" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+            <path d="M3.5 19C3.8 15.8 6.1 14 9 14C11.9 14 14.2 15.8 14.5 19" stroke="#16a34a" stroke-width="2" stroke-linecap="round"/>
+            <path d="M14.5 18.8C14.8 16.5 16.2 15.2 18.2 15.2C19.8 15.2 21 16.2 21.5 18.5" stroke="#16a34a" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="side-btn-label">Lớp học</span>
+      </button>
+    </aside>
+
+    <!-- CAMERA MINI HELPER CONTROLS (Bottom-Left) -->
+    <div class="camera-helper-bar">
+      <button id="btn-reset-cam" class="cam-chip" type="button" title="Đưa góc nhìn về toàn cảnh Isometric chuẩn">
+        <span>🎯 Toàn cảnh</span>
+      </button>
+      <button id="btn-auto-rotate" class="cam-chip" type="button" title="Bật/tắt xoay nhẹ quanh đảo bay">
+        <span>🔄 Xoay 3D</span>
+      </button>
+      <button id="btn-toggle-labels" class="cam-chip active" type="button" title="Ẩn/Hiện nhãn chữ để ngắm rõ biểu tượng kiến trúc 3D">
+        <span>🏷️ Nhãn tên</span>
+      </button>
+      <button id="btn-toggle-tilt" class="cam-chip active" type="button" title="Hiệu ứng ống kính mô hình thu nhỏ Tilt-Shift">
+        <span>📷 Tilt-Shift</span>
+      </button>
+    </div>
+
+    <!-- BOTTOM NAVIGATION DOCK -->
+    <nav class="hud-bottom-dock" aria-label="Thanh điều hướng chính">
+      <button class="dock-item active" data-dock="ban-do" type="button">
+        <span class="dock-icon">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+            <path d="M3 6.5L9 4L15 6.5L21 4V17.5L15 20L9 17.5L3 20V6.5Z" fill="#dbeafe" stroke="#2563eb" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M9 4V17.5M15 6.5V20" stroke="#2563eb" stroke-width="1.8"/>
+          </svg>
+        </span>
+        <span class="dock-label">Bản đồ</span>
+      </button>
+
+      <button class="dock-item" data-dock="dau-truong" type="button">
+        <span class="dock-icon">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+            <path d="M14.5 17.5L3 6V3H6L17.5 14.5" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M13 19L19 13M16 16L20 20" stroke="#b91c1c" stroke-width="2" stroke-linecap="round"/>
+            <path d="M9.5 17.5L21 6V3H18L6.5 14.5" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M11 19L5 13M8 16L4 20" stroke="#b91c1c" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="dock-label">Đấu trường</span>
+      </button>
+
+      <button class="dock-item" data-dock="nhiem-vu" type="button">
+        <span class="dock-icon">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+            <rect x="5" y="3.5" width="14" height="17" rx="3" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+            <path d="M9 8H15M9 12H15M9 16H13" stroke="#b45309" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="dock-label">Nhiệm vụ</span>
+      </button>
+
+      <button class="dock-item" data-dock="cua-hang" type="button">
+        <span class="dock-icon">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+            <path d="M4 7H20L18.5 14.5C18.2 15.9 17 17 15.6 17H8.4C7 17 5.8 15.9 5.5 14.5L4 7Z" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+            <path d="M2 4H4.2L5 8" stroke="#db2777" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="9" cy="20" r="1.6" fill="#db2777"/>
+            <circle cx="16" cy="20" r="1.6" fill="#db2777"/>
+          </svg>
+        </span>
+        <span class="dock-label">Cửa hàng</span>
+      </button>
+
+      <button class="dock-item" data-dock="ca-nhan" type="button">
+        <span class="dock-icon">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+            <circle cx="12" cy="8" r="4" fill="#e0e7ff" stroke="#4f46e5" stroke-width="2"/>
+            <path d="M5 20C5.5 16.2 8.3 14 12 14C15.7 14 18.5 16.2 19 20" stroke="#4f46e5" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="dock-label">Cá nhân</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- Interactive Modal Dialog for Buildings & HUD Features -->
+  <div id="modal-backdrop" class="hidden" role="dialog" aria-modal="true">
+    <div class="game-modal" id="game-modal-box">
+      <button class="modal-close-btn" id="btn-modal-close" type="button" aria-label="Đóng">✕</button>
+      <div id="modal-body-content"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
+
