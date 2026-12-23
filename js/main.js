@@ -45,9 +45,23 @@ async function initApp() {
   scene.environment = envTex;
   scene.environmentIntensity = 0.62;
 
-  // 2. Isometric High-Angle Perspective Camera (16:9 panoramic diorama framing)
-  const DEFAULT_CAM_POS = new THREE.Vector3(3, 49, 104);
+  // 2. Isometric High-Angle Perspective Camera (responsive framing for Desktop, Portrait & Landscape Phone)
   const DEFAULT_CAM_TARGET = new THREE.Vector3(0, 2.5, -3);
+  function getResponsiveCamPos() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const aspect = w / Math.max(1, h);
+    if (aspect < 0.85) {
+      // Phone portrait: pull back so the whole floating island fits cleanly
+      return new THREE.Vector3(3, 72, 152);
+    }
+    if (h <= 520) {
+      // Phone landscape: slightly wider pullback so island sits between slim top/bottom bars
+      return new THREE.Vector3(3, 56, 118);
+    }
+    return new THREE.Vector3(3, 49, 104);
+  }
+  const DEFAULT_CAM_POS = getResponsiveCamPos();
 
   const camera = new THREE.PerspectiveCamera(
     37,
@@ -143,7 +157,7 @@ async function initApp() {
   function resetCamera() {
     controls.autoRotate = false;
     document.getElementById('btn-auto-rotate')?.classList.remove('active');
-    animateCameraTo(DEFAULT_CAM_POS, DEFAULT_CAM_TARGET, 1.1);
+    animateCameraTo(getResponsiveCamPos(), DEFAULT_CAM_TARGET, 1.1);
   }
 
   function flyToLandmark(id) {
@@ -228,6 +242,14 @@ async function initApp() {
   });
 
   const btnTilt = document.getElementById('btn-toggle-tilt');
+  const applyMobileTiltDefault = () => {
+    if (window.innerHeight <= 540 || window.innerWidth <= 820) {
+      btnTilt?.classList.remove('active');
+      document.getElementById('tilt-shift-top')?.classList.add('off');
+      document.getElementById('tilt-shift-bottom')?.classList.add('off');
+    }
+  };
+  applyMobileTiltDefault();
   btnTilt?.addEventListener('click', () => {
     const active = btnTilt.classList.toggle('active');
     document.getElementById('tilt-shift-top')?.classList.toggle('off', !active);

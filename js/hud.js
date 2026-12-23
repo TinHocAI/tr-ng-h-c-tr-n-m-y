@@ -7,6 +7,7 @@ import {
   getFilteredQuestionsForSubject
 } from './kntt_curriculum.js';
 import { renderLandmarkLab, cleanupActiveLab } from './labs.js';
+import { mountNotebookAiHub } from './notebook_ai.js';
 
 const CUSTOM_QUIZ_STORAGE_KEY = 'thtm_custom_quizzes_v2';
 
@@ -80,12 +81,17 @@ export function initGameHUD({
 
   function renderStats() {
     const tMeta = getTierMeta();
-    statXuEl.textContent = `${formatNumber(state.xu)} Xu`;
-    statSaoEl.textContent = `${formatNumber(state.sao)} Sao`;
+    const isCompact = window.innerWidth <= 960 || window.innerHeight <= 540;
+    statXuEl.textContent = isCompact
+      ? `${state.xu >= 1000 ? `${(state.xu / 1000).toFixed(1)}k` : state.xu}`
+      : `${formatNumber(state.xu)} Xu`;
+    statSaoEl.textContent = isCompact ? `${formatNumber(state.sao)}★` : `${formatNumber(state.sao)} Sao`;
     statEnergyEl.textContent = `${state.energy}% Năng lượng`;
     gradeTextEl.textContent = tMeta.gradeLabel;
     weatherTextEl.textContent = tMeta.weatherLabel;
     if (altitudeBadgeEl) altitudeBadgeEl.textContent = tMeta.altitude;
+    const mTierEl = document.getElementById('mobile-tier-text');
+    if (mTierEl) mTierEl.textContent = `Tầng ${state.cloudTier}`;
 
     document.querySelectorAll('.cloud-tier-btn').forEach((btn) => {
       btn.classList.toggle('active', Number(btn.dataset.tier) === state.cloudTier);
@@ -165,6 +171,20 @@ export function initGameHUD({
 
   // 1. Floating 3D White Pill Labels
   const pillEntries = [];
+  const SHORT_LABELS = {
+    'dau-truong': 'Đấu trường',
+    'tin-hoc': 'Tin & AI',
+    'toan-hoc': 'Toán',
+    'ly-hoa-sinh': 'Lý-Hóa-Sinh',
+    'van-hoc': 'Văn & NT',
+    'goc-giao-vien': 'Giáo viên',
+    'su-dia-gdkt': 'Sử-Địa',
+    'tieng-anh': 'Tiếng Anh',
+    'huong-nghiep': 'H.nghiệp',
+    'khu-giai-tri': 'Giải trí',
+    'cua-hang': 'Shop'
+  };
+
   for (const anchor of anchors) {
     const meta = LANDMARK_DATA[anchor.id];
     if (!meta) continue;
@@ -177,7 +197,8 @@ export function initGameHUD({
       <span class="landmark-pill-icon" style="background:${meta.iconBg}">
         ${meta.iconSvg}
       </span>
-      <span class="landmark-pill-text">${meta.title}</span>
+      <span class="landmark-pill-text landmark-text-full">${meta.title}</span>
+      <span class="landmark-pill-text landmark-text-short">${SHORT_LABELS[anchor.id] || meta.title}</span>
     `;
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1114,8 +1135,71 @@ export function initGameHUD({
     switchCloudTier((state.cloudTier % 4) + 1);
   });
 
+  // Mobile Collapsible Drawers (prevent left/right overlap on phones)
+  const gameHudEl = document.getElementById('game-hud');
+  const btnMobileTier = document.getElementById('btn-mobile-tier');
+  const btnMobileMenu = document.getElementById('btn-mobile-menu');
+  const closeMobileDrawers = () => {
+    gameHudEl?.classList.remove('mobile-tier-open', 'mobile-menu-open');
+  };
+  btnMobileTier?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const opening = !gameHudEl?.classList.contains('mobile-tier-open');
+    closeMobileDrawers();
+    if (opening) gameHudEl?.classList.add('mobile-tier-open');
+  });
+  btnMobileMenu?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const opening = !gameHudEl?.classList.contains('mobile-menu-open');
+    closeMobileDrawers();
+    if (opening) gameHudEl?.classList.add('mobile-menu-open');
+  });
+  document.querySelectorAll('.cloud-tier-btn').forEach((b) => {
+    b.addEventListener('click', () => closeMobileDrawers());
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('#cloud-tier-switcher, .hud-sidebar, #mobile-quick-toggles')) {
+      closeMobileDrawers();
+    }
+  });
+
+  // Global Fullscreen Toggle (hides Chrome UI on Android/Desktop; guides iOS to Add to Home Screen)
+  const btnGlobalFs = document.getElementById('btn-global-fs');
+  const globalFsIcon = document.getElementById('global-fs-icon');
+  const syncGlobalFsIcon = () => {
+    if (globalFsIcon) globalFsIcon.textContent = document.fullscreenElement ? '🗗' : '⛶';
+  };
+  btnGlobalFs?.addEventListener('click', async () => {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen().catch(() => {});
+      syncGlobalFsIcon();
+      return;
+    }
+    const el = document.documentElement;
+    if (el.requestFullscreen) {
+      try {
+        await el.requestFullscreen({ navigationUI: 'hide' });
+        syncGlobalFsIcon();
+        showToast('⛶ Đã bật Toàn màn hình!');
+      } catch {
+        showToast('💡 Trên iPhone/iPad: bấm Chia sẻ (↑) → "Thêm vào Màn hình chính" để chạy toàn màn hình không còn thanh Chrome!');
+      }
+    } else if (el.webkitRequestFullscreen) {
+      try {
+        el.webkitRequestFullscreen();
+      } catch {
+        showToast('💡 Trên iPhone/iPad: bấm Chia sẻ (↑) → "Thêm vào Màn hình chính" để ẩn sạch thanh trình duyệt!');
+      }
+    } else {
+      showToast('💡 Trên iPhone/iPad: bấm Chia sẻ (↑) → "Thêm vào Màn hình chính" để chạy toàn màn hình như App thật!');
+    }
+  });
+  document.addEventListener('fullscreenchange', syncGlobalFsIcon);
+  window.addEventListener('resize', renderStats);
+
   document.querySelectorAll('.side-float-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
+      closeMobileDrawers();
       const target = btn.dataset.modal;
       if (target === 'diem-danh') openCheckInModal();
       else if (target === 'nhiem-vu') openQuestsModal();
@@ -1140,6 +1224,20 @@ export function initGameHUD({
         handleSelectLandmark('dau-truong', 'lab');
       } else if (action === 'nhiem-vu') {
         openQuestsModal();
+      } else if (action === 'so-vo-ai') {
+        openModal('<div id="nb-ai-root"></div>');
+        const root = modalBody.querySelector('#nb-ai-root');
+        if (root) {
+          mountNotebookAiHub(root, {
+            addReward: (xu, sao, msg) => {
+              state.xu += xu;
+              state.sao += sao;
+              renderStats();
+              if (msg) showToast(msg);
+            },
+            showToast
+          });
+        }
       } else if (action === 'cua-hang') {
         handleSelectLandmark('cua-hang', 'lab');
       } else if (action === 'ca-nhan') {

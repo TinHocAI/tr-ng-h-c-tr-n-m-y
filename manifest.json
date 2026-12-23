@@ -1,0 +1,20 @@
+{
+  "name": "Trường Học Trên Mây — Học Viện THPT 3D",
+  "short_name": "Học Viện Mây",
+  "description": "Thế giới học tập 3D toàn màn hình dành cho học sinh THPT: SGK Kết nối tri thức, Sổ Vở AI & 8 Game Trí Tuệ.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#1d4ed8",
+  "theme_color": "#38bdf8",
+  "icons": [
+    {
+      "src": "./icons/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
+

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="60%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#fef3c7"/>
+    </linearGradient>
+    <linearGradient id="land" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4ade80"/>
+      <stop offset="100%" stop-color="#16a34a"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#sky)"/>
+  <!-- Rainbow -->
+  <path d="M96 290 A160 160 0 0 1 416 290" fill="none" stroke="#ff5e6c" stroke-width="24" stroke-linecap="round"/>
+  <path d="M124 290 A132 132 0 0 1 388 290" fill="none" stroke="#ffb830" stroke-width="22" stroke-linecap="round"/>
+  <path d="M150 290 A106 106 0 0 1 362 290" fill="none" stroke="#39d98a" stroke-width="20" stroke-linecap="round"/>
+  <path d="M174 290 A82 82 0 0 1 338 290" fill="none" stroke="#e0f2fe" stroke-width="18" stroke-linecap="round"/>
+  <!-- Sun -->
+  <circle cx="380" cy="118" r="42" fill="#fde047"/>
+  <!-- Floating Island -->
+  <path d="M108 320 Q256 268 404 320 Q368 380 256 422 Q144 380 108 320 Z" fill="#92400e"/>
+  <ellipse cx="256" cy="316" rx="154" ry="44" fill="url(#land)"/>
+  <!-- Mini School Dome -->
+  <rect x="206" y="256" width="100" height="54" rx="12" fill="#ffffff"/>
+  <path d="M192 260 L256 210 L320 260 Z" fill="#ef4444"/>
+  <rect x="242" y="276" width="28" height="34" rx="6" fill="#fbbf24"/>
+  <!-- Clouds -->
+  <circle cx="112" cy="340" r="32" fill="#ffffff" opacity="0.95"/>
+  <circle cx="148" cy="348" r="24" fill="#ffffff" opacity="0.95"/>
+  <circle cx="394" cy="336" r="34" fill="#ffffff" opacity="0.95"/>
+  <circle cx="358" cy="348" r="24" fill="#ffffff" opacity="0.95"/>
+</svg>
+

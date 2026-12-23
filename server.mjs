@@ -9,6 +9,27 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 5173;
 const HOST = process.env.HOST || '127.0.0.1';
 
+// Load optional .env file (GEMINI_API_KEY, GEMINI_MODEL) without external dependencies
+function loadLocalEnv() {
+  const envPath = path.join(__dirname, '.env');
+  if (!fs.existsSync(envPath)) return;
+  try {
+    const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line || line.startsWith('#')) continue;
+      const eq = line.indexOf('=');
+      if (eq <= 0) continue;
+      const key = line.slice(0, eq).trim();
+      const val = line.slice(eq + 1).trim().replace(/^['"]|['"]$/g, '');
+      if (key && !(key in process.env)) process.env[key] = val;
+    }
+  } catch {
+    // ignore .env read errors
+  }
+}
+loadLocalEnv();
+
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -88,12 +109,12 @@ function sendJson(res, status, obj) {
   res.end(JSON.stringify(obj));
 }
 
-function readJsonBody(req) {
+function readJsonBody(req, maxBytes = 256 * 1024) {
   return new Promise((resolve, reject) => {
     let raw = '';
     req.on('data', (chunk) => {
       raw += chunk;
-      if (raw.length > 256 * 1024) {
+      if (raw.length > maxBytes) {
         reject(new Error('Payload too large'));
         req.destroy();
       }
@@ -107,6 +128,112 @@ function readJsonBody(req) {
     });
     req.on('error', reject);
   });
+}
+
+// ============================================================================
+// SECURE AI PROXY (/api/ai/*) — Reads GEMINI_API_KEY from server .env/env
+// Students never see the key. Also supports optional per-device test key.
+// ============================================================================
+async function handleAiApi(req, res, urlObj) {
+  if (req.method === 'OPTIONS') {
+    sendJson(res, 200, { ok: true });
+    return;
+  }
+
+  const route = urlObj.pathname;
+  const defaultModel = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+
+  if (route === '/api/ai/status' && req.method === 'GET') {
+    sendJson(res, 200, {
+      ok: true,
+      configured: Boolean(process.env.GEMINI_API_KEY),
+      model: defaultModel
+    });
+    return;
+  }
+
+  if (route === '/api/ai/ask' && req.method === 'POST') {
+    const body = await readJsonBody(req, 12 * 1024 * 1024);
+    const apiKey = String(process.env.GEMINI_API_KEY || body.clientApiKey || '').trim();
+    if (!apiKey) {
+      sendJson(res, 503, {
+        ok: false,
+        needKey: true,
+        error: 'Chưa cấu hình GEMINI_API_KEY trên máy chủ hoặc trong mục Cài đặt AI.'
+      });
+      return;
+    }
+
+    const model = String(body.model || defaultModel).trim() || defaultModel;
+    const contents = [];
+
+    if (Array.isArray(body.history)) {
+      for (const h of body.history.slice(-12)) {
+        if (!h || !h.text) continue;
+        contents.push({
+          role: h.role === 'model' ? 'model' : 'user',
+          parts: [{ text: String(h.text).slice(0, 6000) }]
+        });
+      }
+    }
+
+    const userParts = [];
+    if (Array.isArray(body.images)) {
+      for (const img of body.images.slice(0, 6)) {
+        if (img && img.data) {
+          userParts.push({
+            inlineData: {
+              mimeType: img.mimeType || 'image/jpeg',
+              data: String(img.data)
+            }
+          });
+        }
+      }
+    }
+    if (body.prompt) {
+      userParts.push({ text: String(body.prompt).slice(0, 12000) });
+    }
+    if (!userParts.length) {
+      sendJson(res, 400, { ok: false, error: 'Thiếu nội dung câu hỏi hoặc ảnh vở!' });
+      return;
+    }
+    contents.push({ role: 'user', parts: userParts });
+
+    const payload = {
+      contents,
+      generationConfig: {
+        temperature: typeof body.temperature === 'number' ? body.temperature : 0.45
+      }
+    };
+    if (body.systemPrompt) {
+      payload.systemInstruction = { parts: [{ text: String(body.systemPrompt).slice(0, 4000) }] };
+    }
+    if (body.jsonMode) {
+      payload.generationConfig.responseMimeType = 'application/json';
+    }
+
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const upstream = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) {
+      const errMsg = data?.error?.message || `Lỗi từ Gemini API (${upstream.status})`;
+      sendJson(res, upstream.status, { ok: false, error: errMsg });
+      return;
+    }
+
+    const text = (data?.candidates?.[0]?.content?.parts || [])
+      .map((p) => p.text || '')
+      .join('\n')
+      .trim();
+    sendJson(res, 200, { ok: true, text, model });
+    return;
+  }
+
+  sendJson(res, 404, { ok: false, error: 'Unknown AI API route' });
 }
 
 async function handleArcadeApi(req, res, urlObj) {
@@ -237,6 +364,12 @@ const server = http.createServer((req, res) => {
   if (urlObj.pathname.startsWith('/api/arcade/')) {
     handleArcadeApi(req, res, urlObj).catch((err) => {
       sendJson(res, 500, { ok: false, error: err.message || 'Server error' });
+    });
+    return;
+  }
+  if (urlObj.pathname.startsWith('/api/ai/')) {
+    handleAiApi(req, res, urlObj).catch((err) => {
+      sendJson(res, 500, { ok: false, error: err.message || 'AI server error' });
     });
     return;
   }
